@@ -1,0 +1,24 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+*.log
+
+# Symfony
+/back/vendor/
+/back/var/
+/back/.env.local
+/back/public/bundles/
+
+# Angular
+/front/node_modules/
+/front/dist/
+/front/.angular/
+
+# IDE
+.idea/
+.vscode/
+
+# Env
+.env

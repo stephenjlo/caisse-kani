@@ -1,0 +1,50 @@
+version: "3.9"
+
+services:
+  caisse_db:
+    image: mysql:8.0
+    container_name: caisse_db
+    environment:
+      MYSQL_DATABASE: caisse
+      MYSQL_USER: caisse
+      MYSQL_PASSWORD: caisse
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3307:3306"
+    volumes:
+      - caisse_db_data:/var/lib/mysql
+    command: ["--default-authentication-plugin=mysql_native_password"]
+
+  caisse_back:
+    build:
+      context: ./back
+    container_name: caisse_back
+    environment:
+      APP_ENV: dev
+      APP_DEBUG: "1"
+      DATABASE_URL: "mysql://caisse:caisse@caisse_db:3306/caisse?serverVersion=8.0"
+      CORS_ALLOW_ORIGIN: "^https?://(localhost|127\\.0\\.0\\.1)(:[0-9]+)?$"
+      JWT_PASSPHRASE: "change_me"
+    volumes:
+      - ./back:/var/www/html
+    ports:
+      - "8082:80"
+    depends_on:
+      - caisse_db
+
+  caisse_front:
+    build:
+      context: ./front
+    container_name: caisse_front
+    environment:
+      API_BASE_URL: "http://localhost:8082"
+    volumes:
+      - ./front:/app
+      - /app/node_modules
+    ports:
+      - "9091:4200"
+    depends_on:
+      - caisse_back
+
+volumes:
+  caisse_db_data:

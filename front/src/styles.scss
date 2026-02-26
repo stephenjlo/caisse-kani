@@ -1,0 +1,41 @@
+@import '@angular/material/prebuilt-themes/azure-blue.css';
+
+:root {
+  font-family: 'Inter', 'Segoe UI', sans-serif;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: linear-gradient(180deg, #f4f7fb 0%, #eef4f8 100%);
+  color: #1f2937;
+}
+
+.page-shell {
+  width: min(1180px, 100% - 2rem);
+  margin: 1.25rem auto 2rem;
+}
+
+.page-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1rem;
+}
+
+.table-card {
+  overflow: hidden;
+}
+
+.error-message {
+  color: #b42318;
+  font-size: 0.9rem;
+}
+
+.success-message {
+  color: #027a48;
+  font-size: 0.9rem;
+}

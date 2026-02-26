@@ -1,0 +1,8 @@
+api_platform:
+    title: Caisse API
+    version: 1.0.0
+    defaults:
+        stateless: true
+        pagination_enabled: true
+        cache_headers:
+            vary: ['Content-Type', 'Authorization', 'Origin']
