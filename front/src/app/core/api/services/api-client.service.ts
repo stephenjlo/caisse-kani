@@ -1,8 +1,8 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { map, Observable } from 'rxjs';
-import { environment } from '../../../environments/environment';
-import { HydraCollection } from '../models/api.model';
+import { environment } from '@env/environment';
+import { ApiResource, HydraCollection } from '../models/api.model';
 
 @Injectable({ providedIn: 'root' })
 export class ApiClientService {
@@ -27,15 +27,7 @@ export class ApiClientService {
   }
 
   getCollection<T>(path: string, params?: Record<string, string | number | boolean | null | undefined>): Observable<T[]> {
-    return this.get<HydraCollection<T> | T[]>(path, params).pipe(
-      map((result) => {
-        if (Array.isArray(result)) {
-          return result;
-        }
-
-        return result['hydra:member'] ?? result.member ?? [];
-      })
-    );
+    return this.get<HydraCollection<T> | T[] | null>(path, params).pipe(map((result) => this.extractCollectionItems(result)));
   }
 
   toIri(resourcePlural: string, id: number): string {
@@ -68,5 +60,40 @@ export class ApiClientService {
     }
 
     return httpParams;
+  }
+
+  private extractCollectionItems<T>(result: HydraCollection<T> | T[] | null): T[] {
+    if (Array.isArray(result)) {
+      return result.map((item) => this.normalizeCollectionItem(item));
+    }
+
+    if (!result || typeof result !== 'object') {
+      return [];
+    }
+
+    const members = result['hydra:member'] ?? result.member ?? result.items ?? [];
+    if (!Array.isArray(members)) {
+      return [];
+    }
+
+    return members.map((item) => this.normalizeCollectionItem(item));
+  }
+
+  private normalizeCollectionItem<T>(item: T): T {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      return item;
+    }
+
+    const resource = item as ApiResource;
+    if (resource.id !== undefined || typeof resource['@id'] !== 'string') {
+      return item;
+    }
+
+    const iriMatch = resource['@id'].match(/\/(\d+)\/?$/);
+    if (!iriMatch) {
+      return item;
+    }
+
+    return { ...(item as Record<string, unknown>), id: Number(iriMatch[1]) } as T;
   }
 }

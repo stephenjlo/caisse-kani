@@ -22,6 +22,9 @@ security:
             provider: app_user_provider
             lazy: true
             http_basic: ~
+            logout:
+                path: admin_logout
+                target: admin
 
         login:
             pattern: ^/auth/login

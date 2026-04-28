@@ -53,7 +53,8 @@ npm run build
 
 ## Comptes de test (fixtures backend)
 Mot de passe: `password`
-- `admin@caisse.local`
-- `treasurer@caisse.local`
+- `admin@caisse.local` (super admin)
+- `treasurer@caisse.local` (trésorier)
 - `member1@caisse.local`
 - `member2@caisse.local`
+- `member3@caisse.local`

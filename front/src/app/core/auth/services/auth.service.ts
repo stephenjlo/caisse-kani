@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, map, Observable, tap } from 'rxjs';
-import { environment } from '../../../environments/environment';
+import { environment } from '@env/environment';
 import { AuthResponse, AuthSession } from '../models/auth.model';
 import { expandRoles, isTokenExpired, parseJwt } from '../utils/jwt.util';
 

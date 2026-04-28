@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { environment } from '../../../../environments/environment';
+import { environment } from '@env/environment';
 
 @Component({
   selector: 'app-admin-manage-page',

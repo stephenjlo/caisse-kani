@@ -1,3 +1,6 @@
 auth_login:
     path: /auth/login
     methods: [POST]
+
+admin_logout:
+    path: /admin/logout

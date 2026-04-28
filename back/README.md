@@ -55,10 +55,21 @@ Login endpoint:
 - `POST /auth/login`
 
 Fixture test users (password: `password`):
-- `admin@caisse.local` (`ROLE_ADMIN`)
+- `admin@caisse.local` (`ROLE_ADMIN`, super admin)
 - `treasurer@caisse.local` (`ROLE_TREASURER`)
 - `member1@caisse.local` (`ROLE_MEMBER`)
 - `member2@caisse.local` (`ROLE_MEMBER`)
+- `member3@caisse.local` (`ROLE_MEMBER`)
+
+## Practical fixture dataset
+Fixtures now include realistic test data for end-to-end scenarios:
+- 3 periods (`2026M01`, `2026M02`, `2026M03`)
+- Ordinary recurrence every 2 Sundays (`5000` per occurrence)
+- 6 occurrences (closed/open mix)
+- 2 exceptional events (`Soutien médical`, `Rentrée scolaire`)
+- FIFO allocations for ordinary catch-up payments
+- Mixed-source cash-out breakdown (`EXCEPTIONAL + ORDINARY`) with event closure
+- Loan scenarios (`REQUESTED`, `DISBURSED` + partial repayment)
 
 ## Admin panel
 - URL: `/admin`

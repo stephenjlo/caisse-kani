@@ -1,16 +1,20 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, ViewChild, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatTableModule } from '@angular/material/table';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { startWith } from 'rxjs';
-import { Movement } from '../../../core/models/domain.model';
-import { MovementsApiService } from '../../../core/services/movements-api.service';
-import { FcfaCurrencyPipe } from '../../../shared/pipes/fcfa-currency.pipe';
+import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
+import { MatSort, MatSortModule } from '@angular/material/sort';
+import { MatTableDataSource, MatTableModule } from '@angular/material/table';
+import { finalize, startWith } from 'rxjs';
+import { Movement } from '@core/api/models/domain.model';
+import { MovementsApiService } from '@core/api/services/movements-api.service';
+import { DateFrPipe } from '@shared/pipes/date-fr.pipe';
+import { FcfaCurrencyPipe } from '@shared/pipes/fcfa-currency.pipe';
+import { EmptyStateComponent } from '@shared/ui/empty-state.component';
+import { LoadingSkeletonComponent } from '@shared/ui/loading-skeleton.component';
 
 @Component({
   selector: 'app-member-statement-page',
@@ -23,8 +27,12 @@ import { FcfaCurrencyPipe } from '../../../shared/pipes/fcfa-currency.pipe';
     MatInputModule,
     MatSelectModule,
     MatTableModule,
-    MatProgressSpinnerModule,
-    FcfaCurrencyPipe
+    MatSortModule,
+    MatPaginatorModule,
+    FcfaCurrencyPipe,
+    DateFrPipe,
+    EmptyStateComponent,
+    LoadingSkeletonComponent
   ],
   template: `
     <section class="page-shell">
@@ -60,45 +68,60 @@ import { FcfaCurrencyPipe } from '../../../shared/pipes/fcfa-currency.pipe';
             <mat-label>Date max</mat-label>
             <input matInput type="date" formControlName="dateTo">
           </mat-form-field>
+
+          <mat-form-field appearance="outline" class="search-field">
+            <mat-label>Rechercher</mat-label>
+            <input matInput [value]="searchTerm" (input)="onSearchInput($event)" placeholder="Montant, note, contexte...">
+          </mat-form-field>
         </form>
       </mat-card>
 
-      <div *ngIf="loading" class="loading-wrap">
-        <mat-spinner diameter="34"></mat-spinner>
+      <div *ngIf="loading" class="loading-wrap" aria-label="Chargement de l'historique">
+        <app-loading-skeleton [lines]="6"></app-loading-skeleton>
       </div>
 
       <p class="error-message" *ngIf="errorMessage">{{ errorMessage }}</p>
 
       <mat-card class="table-card" *ngIf="!loading">
-        <table mat-table [dataSource]="filteredMovements">
-          <ng-container matColumnDef="dateOperation">
-            <th mat-header-cell *matHeaderCellDef>Date opération</th>
-            <td mat-cell *matCellDef="let movement">{{ movement.dateOperation }}</td>
-          </ng-container>
+        <app-empty-state
+          *ngIf="isTableEmpty"
+          title="Aucun mouvement trouvé"
+          description="Ajustez les filtres ou revenez plus tard."
+        ></app-empty-state>
 
-          <ng-container matColumnDef="type">
-            <th mat-header-cell *matHeaderCellDef>Type</th>
-            <td mat-cell *matCellDef="let movement">{{ movement.type === 'ENTRY' ? 'Entrée' : 'Sortie' }}</td>
-          </ng-container>
+        <div class="table-scroll" *ngIf="!isTableEmpty">
+          <table mat-table [dataSource]="dataSource" matSort>
+            <ng-container matColumnDef="dateOperation">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Date opération</th>
+              <td mat-cell *matCellDef="let movement">{{ movement.dateOperation | dateFr }}</td>
+            </ng-container>
 
-          <ng-container matColumnDef="amount">
-            <th mat-header-cell *matHeaderCellDef>Montant</th>
-            <td mat-cell *matCellDef="let movement">{{ movement.amount | fcfaCurrency }}</td>
-          </ng-container>
+            <ng-container matColumnDef="type">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Type</th>
+              <td mat-cell *matCellDef="let movement">{{ movement.type === 'ENTRY' ? 'Entrée' : 'Sortie' }}</td>
+            </ng-container>
 
-          <ng-container matColumnDef="context">
-            <th mat-header-cell *matHeaderCellDef>Contexte</th>
-            <td mat-cell *matCellDef="let movement">{{ getContextLabel(movement) }}</td>
-          </ng-container>
+            <ng-container matColumnDef="amount">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Montant</th>
+              <td mat-cell *matCellDef="let movement">{{ movement.amount | fcfaCurrency }}</td>
+            </ng-container>
 
-          <ng-container matColumnDef="note">
-            <th mat-header-cell *matHeaderCellDef>Note</th>
-            <td mat-cell *matCellDef="let movement">{{ movement.note || '-' }}</td>
-          </ng-container>
+            <ng-container matColumnDef="context">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Contexte</th>
+              <td mat-cell *matCellDef="let movement">{{ getContextLabel(movement) }}</td>
+            </ng-container>
 
-          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
-        </table>
+            <ng-container matColumnDef="note">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Note</th>
+              <td mat-cell *matCellDef="let movement">{{ movement.note || '-' }}</td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+          </table>
+        </div>
+
+        <mat-paginator *ngIf="!isTableEmpty" [pageSize]="10" [pageSizeOptions]="[5, 10, 20]" showFirstLastButtons></mat-paginator>
       </mat-card>
     </section>
   `,
@@ -110,10 +133,18 @@ import { FcfaCurrencyPipe } from '../../../shared/pipes/fcfa-currency.pipe';
         grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
       }
 
+      .search-field {
+        grid-column: 1 / -1;
+      }
+
       .loading-wrap {
         display: flex;
         justify-content: center;
         margin-top: 1rem;
+      }
+
+      .table-scroll {
+        overflow-x: auto;
       }
     `
   ]
@@ -128,20 +159,63 @@ export class MemberStatementPageComponent implements OnInit {
     dateTo: ''
   });
 
-  displayedColumns = ['dateOperation', 'type', 'amount', 'context', 'note'];
+  readonly displayedColumns = ['dateOperation', 'type', 'amount', 'context', 'note'];
+
+  readonly dataSource = new MatTableDataSource<Movement>([]);
   movements: Movement[] = [];
-  filteredMovements: Movement[] = [];
   loading = false;
   errorMessage = '';
+  searchTerm = '';
 
-  constructor(private readonly movementsApi: MovementsApiService) {}
+  @ViewChild(MatSort) set tableSort(sort: MatSort) {
+    this.dataSource.sort = sort;
+  }
+
+  @ViewChild(MatPaginator) set tablePaginator(paginator: MatPaginator) {
+    this.dataSource.paginator = paginator;
+  }
+
+  constructor(private readonly movementsApi: MovementsApiService) {
+    this.dataSource.sortingDataAccessor = (movement, property) => {
+      switch (property) {
+        case 'dateOperation':
+          return movement.dateOperation;
+        case 'amount':
+          return Number(movement.amount ?? 0);
+        case 'context':
+          return this.getContextLabel(movement).toLowerCase();
+        case 'note':
+          return movement.note?.toLowerCase() ?? '';
+        case 'type':
+          return movement.type;
+        default:
+          return '';
+      }
+    };
+
+    this.dataSource.filterPredicate = (movement, filter) => {
+      const context = this.getContextLabel(movement);
+      const haystack = `${movement.dateOperation} ${movement.type} ${movement.amount} ${context} ${movement.note ?? ''}`.toLowerCase();
+      return haystack.includes(filter);
+    };
+  }
 
   ngOnInit(): void {
     this.loadMovements();
 
     this.filters.valueChanges.pipe(startWith(this.filters.getRawValue())).subscribe(() => {
-      this.applyFilters();
+      this.applyDomainFilters();
     });
+  }
+
+  get isTableEmpty(): boolean {
+    return this.dataSource.filteredData.length === 0;
+  }
+
+  onSearchInput(event: Event): void {
+    const value = (event.target as HTMLInputElement | null)?.value ?? '';
+    this.searchTerm = value;
+    this.applySearchFilter();
   }
 
   getContextLabel(movement: Movement): string {
@@ -177,23 +251,28 @@ export class MemberStatementPageComponent implements OnInit {
     this.loading = true;
     this.errorMessage = '';
 
-    this.movementsApi.getOwnMovements().subscribe({
-      next: (movements) => {
-        this.loading = false;
-        this.movements = [...movements].sort((a, b) => b.dateOperation.localeCompare(a.dateOperation));
-        this.applyFilters();
-      },
-      error: () => {
-        this.loading = false;
-        this.errorMessage = 'Impossible de charger vos mouvements.';
-      }
-    });
+    this.movementsApi
+      .getOwnMovements()
+      .pipe(
+        finalize(() => {
+          this.loading = false;
+        })
+      )
+      .subscribe({
+        next: (movements) => {
+          this.movements = [...movements].sort((a, b) => b.dateOperation.localeCompare(a.dateOperation));
+          this.applyDomainFilters();
+        },
+        error: () => {
+          this.errorMessage = 'Impossible de charger vos mouvements.';
+        }
+      });
   }
 
-  private applyFilters(): void {
+  private applyDomainFilters(): void {
     const { type, context, dateFrom, dateTo } = this.filters.getRawValue();
 
-    this.filteredMovements = this.movements.filter((movement) => {
+    const domainFiltered = this.movements.filter((movement) => {
       if (type !== 'ALL' && movement.type !== type) {
         return false;
       }
@@ -213,5 +292,13 @@ export class MemberStatementPageComponent implements OnInit {
 
       return true;
     });
+
+    this.dataSource.data = domainFiltered;
+    this.applySearchFilter();
+  }
+
+  private applySearchFilter(): void {
+    this.dataSource.filter = this.searchTerm.trim().toLowerCase();
+    this.dataSource.paginator?.firstPage();
   }
 }

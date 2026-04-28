@@ -1,6 +1,7 @@
 export interface HydraCollection<T> {
-  'hydra:member': T[];
+  'hydra:member'?: T[];
   member?: T[];
+  items?: T[];
   'hydra:totalItems'?: number;
   totalItems?: number;
 }

@@ -1,41 +1,259 @@
-@import '@angular/material/prebuilt-themes/azure-blue.css';
+@use '@angular/material' as mat;
+
+@include mat.core();
+
+$caisse-theme: mat.define-theme(
+  (
+    color: (
+      theme-type: light,
+      primary: mat.$azure-palette,
+      tertiary: mat.$blue-palette,
+      use-system-variables: true
+    ),
+    typography: (
+      plain-family: 'IBM Plex Sans',
+      brand-family: 'IBM Plex Sans',
+      regular-weight: 400,
+      medium-weight: 500,
+      bold-weight: 700,
+      use-system-variables: true
+    ),
+    density: (
+      scale: -1
+    )
+  )
+);
 
 :root {
-  font-family: 'Inter', 'Segoe UI', sans-serif;
+  @include mat.all-component-themes($caisse-theme);
+  @include mat.system-level-colors($caisse-theme);
+  @include mat.system-level-typography($caisse-theme);
+
+  --color-primary: #1659d8;
+  --color-secondary: #2f6ddf;
+  --color-cta: #1659d8;
+  --color-background: #f3f5f8;
+  --color-text: #0f172a;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f8fafc;
+  --color-border: rgba(15, 23, 42, 0.12);
+  --color-positive: #0f766e;
+  --color-negative: #b42318;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 8px 20px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 18px 38px rgba(15, 23, 42, 0.12);
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2rem;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+
+  font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif;
   color-scheme: light;
 }
+
+@include mat.typography-hierarchy($caisse-theme);
 
 * {
   box-sizing: border-box;
 }
 
+html,
+body {
+  min-height: 100%;
+}
+
 body {
   margin: 0;
-  background: linear-gradient(180deg, #f4f7fb 0%, #eef4f8 100%);
-  color: #1f2937;
+  min-height: 100vh;
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif;
 }
 
 .page-shell {
-  width: min(1180px, 100% - 2rem);
-  margin: 1.25rem auto 2rem;
+  width: min(1500px, 100%);
+  margin: 0 auto;
+  padding: var(--space-md);
+  animation: page-reveal 240ms ease-out both;
+}
+
+.page-shell--wide {
+  width: min(1580px, 100%);
 }
 
 .page-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-md);
 }
 
 .table-card {
-  overflow: hidden;
+  overflow: visible;
+}
+
+.form-card {
+  padding: clamp(1rem, 1.25vw, 1.5rem);
+}
+
+.dashboard-panel-card {
+  padding: clamp(1rem, 1.2vw, 1.4rem);
+  min-height: 170px;
 }
 
 .error-message {
-  color: #b42318;
-  font-size: 0.9rem;
+  color: var(--color-negative);
+  font-size: 0.92rem;
 }
 
 .success-message {
-  color: #027a48;
-  font-size: 0.9rem;
+  color: var(--color-positive);
+  font-size: 0.92rem;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  letter-spacing: -0.01em;
+  color: #0f172a;
+}
+
+h2 {
+  margin: 0 0 0.55rem;
+  font-size: clamp(1.2rem, 1.8vw, 1.48rem);
+}
+
+p {
+  color: #334155;
+}
+
+mat-card,
+.mat-mdc-card {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  border-radius: var(--radius-md);
+}
+
+.mat-mdc-card-content,
+.mat-mdc-card-header {
+  padding: var(--space-md);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th {
+  color: #475569;
+  font-weight: 600;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+td,
+th {
+  border-bottom-color: rgba(15, 23, 42, 0.1) !important;
+  padding: 0.72rem;
+  text-align: left;
+}
+
+tr:hover td {
+  background: rgba(15, 23, 42, 0.03);
+}
+
+a {
+  color: var(--color-primary);
+}
+
+a,
+button,
+.mat-mdc-list-item,
+[mat-list-item] {
+  cursor: pointer;
+}
+
+:where(a, button, input, textarea, select, [mat-list-item]):focus-visible {
+  outline: 3px solid rgba(22, 89, 216, 0.35);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.mat-mdc-raised-button.mat-primary,
+.mat-mdc-unelevated-button.mat-primary {
+  --mdc-filled-button-container-color: var(--color-primary);
+  --mdc-filled-button-label-text-color: #fff;
+}
+
+.mat-mdc-outlined-button.mat-primary {
+  --mdc-outlined-button-outline-color: rgba(15, 23, 42, 0.28);
+  --mdc-outlined-button-label-text-color: var(--color-text);
+}
+
+.mat-mdc-form-field {
+  width: 100%;
+}
+
+.mat-mdc-text-field-wrapper {
+  background: #fff;
+}
+
+.loading-wrap {
+  display: flex;
+  justify-content: center;
+  margin: var(--space-lg) 0;
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.status-chip.is-positive {
+  color: #0f766e;
+  background: rgba(15, 118, 110, 0.14);
+}
+
+.status-chip.is-negative {
+  color: #b42318;
+  background: rgba(180, 35, 24, 0.12);
+}
+
+@keyframes page-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 900px) {
+  .page-shell {
+    padding-inline: 0.7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
 }
